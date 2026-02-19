@@ -1,8 +1,15 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { FaEnvelope, FaMapMarkerAlt, FaPaperPlane, FaGithub, FaLinkedin, FaTwitter } from 'react-icons/fa';
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { FaEnvelope, FaMapMarkerAlt, FaPaperPlane, FaGithub, FaLinkedin, FaTwitter, FaCheckCircle, FaExclamationCircle } from 'react-icons/fa';
+import emailjs from '@emailjs/browser';
+import { useToast } from '../../context/ToastContext';
 
 const Contact = () => {
+    const { showToast } = useToast();
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
+    const [isProcessing, setIsProcessing] = useState(false);
+    const [isSuccess, setIsSuccess] = useState(false);
     const [formData, setFormData] = useState({
         name: '',
         email: '',
@@ -12,8 +19,40 @@ const Contact = () => {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        // Handle form submission logic here
-        console.log('Form submitted:', formData);
+        setShowConfirm(true);
+    };
+
+    const handleConfirmSend = async () => {
+        setIsProcessing(true);
+        setShowConfirm(false);
+
+        // Professional 1 second delay
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+        const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
+        const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
+        const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+
+        try {
+            const templateParams = {
+                from_name: formData.name,
+                from_email: formData.email,
+                message: formData.message,
+            };
+
+            await emailjs.send(serviceId, templateId, templateParams, publicKey);
+
+            setIsSuccess(true);
+            setFormData({ name: '', email: '', message: '' });
+
+            // Auto hide success overlay after 3 seconds
+            setTimeout(() => setIsSuccess(false), 4000);
+        } catch (error) {
+            console.error('EmailJS Error:', error);
+            showToast('Failed to send message. Please try again.', 'error');
+        } finally {
+            setIsProcessing(false);
+        }
     };
 
     const handleChange = (e) => {
@@ -170,16 +209,26 @@ const Contact = () => {
                                 </div>
                                 <motion.button
                                     type="submit"
-                                    whileHover={{ scale: 1.02, y: -2 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    className="relative w-full bg-gradient-to-r from-emerald-600 to-cyan-600 text-white font-bold py-5 rounded-xl overflow-hidden group/btn shadow-lg shadow-emerald-500/20"
+                                    disabled={isProcessing}
+                                    whileHover={!isProcessing ? { scale: 1.02, y: -2 } : {}}
+                                    whileTap={!isProcessing ? { scale: 0.98 } : {}}
+                                    className={`relative w-full bg-gradient-to-r from-emerald-600 to-cyan-600 text-white font-bold py-5 rounded-xl overflow-hidden group/btn shadow-lg shadow-emerald-500/20 ${isProcessing ? 'opacity-70 cursor-not-allowed' : ''}`}
                                 >
                                     {/* Animated shine effect */}
                                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover/btn:translate-x-[100%] transition-transform duration-700" />
 
                                     <span className="relative flex items-center justify-center gap-2">
-                                        <FaPaperPlane />
-                                        Send Message
+                                        {isProcessing ? (
+                                            <>
+                                                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                                Processing...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <FaPaperPlane />
+                                                Send Message
+                                            </>
+                                        )}
                                     </span>
                                 </motion.button>
                             </form>
@@ -278,6 +327,114 @@ const Contact = () => {
                     </motion.div>
                 </div>
             </div>
+
+            {/* Premium Confirmation Modal */}
+            <AnimatePresence>
+                {showConfirm && (
+                    <motion.div
+                        className="fixed inset-0 z-[100] flex items-center justify-center px-4 overflow-hidden"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                    >
+                        {/* Glassmorphic Background Backdrop */}
+                        <motion.div
+                            className="absolute inset-0 bg-black/60 backdrop-blur-md"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setShowConfirm(false)}
+                        />
+
+                        {/* Modal Content */}
+                        <motion.div
+                            className="relative w-full max-w-md bg-gray-900/80 backdrop-blur-2xl border border-emerald-500/30 rounded-3xl p-8 shadow-2xl overflow-hidden"
+                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                        >
+                            {/* Decorative gradient orb inside modal */}
+                            <div className="absolute -top-24 -right-24 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none" />
+
+                            <div className="relative z-10 text-center">
+                                <div className="w-20 h-20 bg-emerald-500/10 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-emerald-500/20 shadow-inner">
+                                    <FaPaperPlane className="text-emerald-400 text-3xl animate-pulse" />
+                                </div>
+                                <h3 className="text-2xl font-bold text-white mb-3 tracking-tight">Ready to Send?</h3>
+                                <p className="text-gray-400 mb-8 leading-relaxed">
+                                    I'll receive your message instantly. Please confirm you're ready to connect!
+                                </p>
+
+                                <div className="flex flex-col sm:flex-row gap-4">
+                                    <button
+                                        onClick={() => setShowConfirm(false)}
+                                        className="flex-1 px-6 py-4 rounded-xl border border-white/10 text-white font-semibold hover:bg-white/5 transition-all order-2 sm:order-1"
+                                    >
+                                        Review Message
+                                    </button>
+                                    <button
+                                        onClick={handleConfirmSend}
+                                        className="flex-1 px-6 py-4 rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-600 text-white font-bold shadow-lg shadow-emerald-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all order-1 sm:order-2"
+                                    >
+                                        Confirm & Send
+                                    </button>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Smooth "Sent Successfully" Overlay */}
+            <AnimatePresence>
+                {isSuccess && (
+                    <motion.div
+                        className="fixed inset-0 z-[110] flex items-center justify-center px-4"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                    >
+                        <motion.div
+                            className="absolute inset-0 bg-emerald-950/40 backdrop-blur-3xl"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                        />
+
+                        <motion.div
+                            className="relative text-center"
+                            initial={{ scale: 0.8, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.8, opacity: 0 }}
+                        >
+                            <motion.div
+                                initial={{ scale: 0 }}
+                                animate={{ scale: 1, rotate: [0, 10, 0] }}
+                                transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+                                className="w-24 h-24 bg-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-[0_0_50px_rgba(16,185,129,0.5)]"
+                            >
+                                <FaCheckCircle className="text-white text-5xl" />
+                            </motion.div>
+                            <motion.h2
+                                className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight"
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: 0.4 }}
+                            >
+                                Message Sent!
+                            </motion.h2>
+                            <motion.p
+                                className="text-emerald-100/80 text-lg md:text-xl max-w-sm mx-auto"
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: 0.5 }}
+                            >
+                                Thank you for reaching out. I'll get back to you as soon as possible.
+                            </motion.p>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </section>
     );
 };

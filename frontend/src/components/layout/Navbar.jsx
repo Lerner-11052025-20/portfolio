@@ -1,14 +1,51 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { HiMenuAlt3, HiX } from 'react-icons/hi';
-import { FaDownload, FaGithub, FaLinkedin, FaTwitter } from 'react-icons/fa';
+import { FaDownload, FaBriefcase, FaRegFileAlt } from 'react-icons/fa';
 import { useToast } from '../../context/ToastContext';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const Navbar = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const [activeSection, setActiveSection] = useState('home');
     const { showToast } = useToast();
+
+    useEffect(() => {
+        const handleScroll = () => {
+            const scrollPosition = window.scrollY;
+            setScrolled(scrollPosition > 50);
+
+            const sections = ['home', 'about', 'skills', 'projects', 'services', 'contact'];
+            for (const section of sections) {
+                const element = document.getElementById(section);
+                if (element) {
+                    const { offsetTop, offsetHeight } = element;
+                    if (scrollPosition >= offsetTop - 150 && scrollPosition < offsetTop + offsetHeight - 150) {
+                        setActiveSection(section);
+                        break;
+                    }
+                }
+            }
+        };
+
+        window.addEventListener('scroll', handleScroll);
+        handleScroll();
+        return () => window.removeEventListener('scroll', handleScroll);
+    }, []);
+
+    const scrollToSection = (e, href) => {
+        e.preventDefault();
+        const targetId = href.replace('#', '');
+        const element = document.getElementById(targetId);
+        if (element) {
+            const offsetTop = element.offsetTop - 100;
+            window.scrollTo({
+                top: offsetTop,
+                behavior: 'smooth'
+            });
+        }
+        setIsOpen(false);
+    };
 
     const handleDownloadResume = (e) => {
         e.preventDefault();
@@ -34,297 +71,138 @@ const Navbar = () => {
         { name: 'Contact', href: '#contact' }
     ];
 
-    useEffect(() => {
-        const handleScroll = () => {
-            const scrollPosition = window.scrollY;
-            setScrolled(scrollPosition > 50);
-
-            // Update active section based on scroll position
-            const sections = navItems.map(item => item.href.substring(1));
-            for (const section of sections) {
-                const element = document.getElementById(section);
-                if (element) {
-                    const { offsetTop, offsetHeight } = element;
-                    if (scrollPosition >= offsetTop - 100 && scrollPosition < offsetTop + offsetHeight - 100) {
-                        setActiveSection(section);
-                        break;
-                    }
-                }
-            }
-        };
-
-        window.addEventListener('scroll', handleScroll);
-        handleScroll(); // Initial check
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
-
-    const scrollToSection = (e, href) => {
-        e.preventDefault();
-        const element = document.querySelector(href);
-        if (element) {
-            const offsetTop = element.offsetTop - 80;
-            window.scrollTo({
-                top: offsetTop,
-                behavior: 'smooth'
-            });
-        }
-        setIsOpen(false);
-    };
-
     return (
-        <>
-            {/* Backdrop blur overlay for content behind navbar */}
-            <div
-                className={`fixed top-0 left-0 right-0 h-24 z-40 pointer-events-none transition-all duration-500 ${scrolled ? 'backdrop-blur-sm bg-gradient-to-b from-black/30 to-transparent' : ''
-                    }`}
-            />
-
+        <header className="fixed top-0 left-0 right-0 z-50 flex justify-center pointer-events-none transition-all duration-500 pt-6 md:pt-8">
             <motion.nav
-                initial={{ y: -100, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.6, ease: "easeOut" }}
-                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled
-                        ? 'py-2'
-                        : 'py-4'
-                    }`}
+                initial={false}
+                animate={{
+                    width: scrolled ? 'auto' : '90%',
+                    paddingLeft: scrolled ? '1.5rem' : '3.5rem',
+                    paddingRight: scrolled ? '1.5rem' : '3rem',
+                    backgroundColor: scrolled ? 'rgba(17, 24, 39, 0.8)' : 'rgba(17, 24, 39, 0.3)',
+                    borderRadius: '9999px',
+                }}
+                transition={{ type: 'spring', stiffness: 260, damping: 25 }}
+                className="pointer-events-auto flex items-center justify-between backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] py-4 group"
             >
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div
-                        className={`relative transition-all duration-500 ${scrolled
-                                ? 'bg-gray-900/40 backdrop-blur-2xl shadow-2xl shadow-emerald-500/10 border border-emerald-500/20'
-                                : 'bg-gray-900/20 backdrop-blur-md border border-gray-800/50'
-                            } rounded-2xl overflow-hidden`}
+                <div className="flex items-center gap-12 lg:gap-16">
+                    {/* Brand Logo - Emerald Dot */}
+                    <motion.a
+                        href="#home"
+                        onClick={(e) => scrollToSection(e, '#home')}
+                        className="text-white font-black text-2xl tracking-tighter flex items-center gap-0.5"
+                        whileHover={{ scale: 1.05 }}
                     >
-                        {/* Gradient overlay */}
-                        <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/5 via-transparent to-emerald-500/5 opacity-0 hover:opacity-100 transition-opacity duration-500" />
+                        Deep<span className="text-emerald-500">.</span>
+                    </motion.a>
 
-                        {/* Animated border gradient */}
-                        <div className={`absolute inset-0 rounded-2xl transition-opacity duration-500 ${scrolled ? 'opacity-100' : 'opacity-0'
-                            }`}>
-                            <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-emerald-500/20 via-cyan-500/20 to-emerald-500/20 blur-xl" />
-                        </div>
-
-                        <div className="relative flex items-center justify-between px-6 py-4">
-                            {/* Logo with enhanced animation */}
+                    {/* Navigation - Desktop - Smooth Transitions */}
+                    <div className="hidden md:flex items-center gap-2">
+                        {navItems.map((item) => (
                             <motion.a
-                                href="#home"
-                                onClick={(e) => scrollToSection(e, '#home')}
-                                className="flex items-center space-x-3 group relative z-10"
+                                key={item.name}
+                                href={item.href}
+                                onClick={(e) => scrollToSection(e, item.href)}
+                                className={`
+                                    px-5 py-2.5 rounded-full text-[13px] font-bold tracking-[0.05em] transition-colors relative
+                                    ${activeSection === item.href.substring(1)
+                                        ? 'text-white'
+                                        : 'text-gray-400 hover:text-white'
+                                    }
+                                `}
                                 whileHover={{ scale: 1.05 }}
                                 whileTap={{ scale: 0.95 }}
                             >
-                                <div className="relative">
+                                <span className="relative z-10">{item.name}</span>
+                                {activeSection === item.href.substring(1) && (
                                     <motion.div
-                                        className="absolute inset-0 bg-emerald-500/20 rounded-lg blur-xl"
-                                        animate={{
-                                            scale: [1, 1.2, 1],
-                                            opacity: [0.5, 0.8, 0.5]
-                                        }}
-                                        transition={{
-                                            duration: 2,
-                                            repeat: Infinity,
-                                            ease: "easeInOut"
-                                        }}
+                                        layoutId="nav-pill"
+                                        className="absolute inset-0 bg-emerald-500/10 border border-emerald-500/20 rounded-full"
+                                        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                                     />
-                                    <span className="relative text-emerald-400 text-2xl md:text-3xl font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
-                                        &lt;/&gt;
-                                    </span>
-                                </div>
-                                <div className="flex flex-col">
-                                    <span className="text-xl md:text-2xl font-bold bg-gradient-to-r from-emerald-400 via-cyan-400 to-emerald-400 bg-clip-text text-transparent">
-                                        Deep
-                                    </span>
-                                    <span className="text-[10px] text-gray-500 font-medium tracking-wider">
-                                        DEVELOPER
-                                    </span>
-                                </div>
+                                )}
                             </motion.a>
-
-                            {/* Desktop Navigation */}
-                            <div className="hidden lg:flex items-center space-x-2">
-                                {navItems.map((item, index) => {
-                                    const isActive = activeSection === item.href.substring(1);
-                                    return (
-                                        <motion.a
-                                            key={item.name}
-                                            href={item.href}
-                                            onClick={(e) => scrollToSection(e, item.href)}
-                                            className={`relative px-4 py-2 text-sm font-medium transition-all duration-300 rounded-lg group ${isActive
-                                                    ? 'text-emerald-400'
-                                                    : 'text-gray-300 hover:text-emerald-400'
-                                                }`}
-                                            initial={{ opacity: 0, y: -20 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            transition={{ delay: index * 0.05, duration: 0.3 }}
-                                            whileHover={{ y: -2 }}
-                                        >
-                                            {/* Active indicator */}
-                                            {isActive && (
-                                                <motion.div
-                                                    layoutId="activeSection"
-                                                    className="absolute inset-0 bg-emerald-500/10 rounded-lg border border-emerald-500/30"
-                                                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                                                />
-                                            )}
-
-                                            {/* Hover background */}
-                                            <span className="absolute inset-0 bg-gradient-to-r from-emerald-500/0 via-emerald-500/10 to-emerald-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-lg" />
-
-                                            <span className="relative z-10">{item.name}</span>
-
-                                            {/* Animated underline */}
-                                            <span className={`absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent transition-all duration-300 ${isActive ? 'w-full' : 'w-0 group-hover:w-full'
-                                                }`} />
-                                        </motion.a>
-                                    );
-                                })}
-                            </div>
-
-                            {/* CTA Buttons */}
-                            <div className="hidden lg:flex items-center space-x-3">
-                                <motion.button
-                                    onClick={handleDownloadResume}
-                                    className="relative px-5 py-2.5 border-2 border-emerald-500/50 text-emerald-400 font-semibold rounded-xl hover:border-emerald-400 transition-all duration-300 flex items-center gap-2 overflow-hidden group"
-                                    whileHover={{ scale: 1.05, y: -2 }}
-                                    whileTap={{ scale: 0.95 }}
-                                >
-                                    <span className="absolute inset-0 bg-gradient-to-r from-emerald-500/0 via-emerald-500/20 to-emerald-500/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-                                    <FaDownload size={14} className="relative z-10" />
-                                    <span className="relative z-10">Resume</span>
-                                </motion.button>
-
-                                <motion.button
-                                    onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
-                                    className="relative px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white font-bold rounded-xl transition-all duration-300 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/50 overflow-hidden group"
-                                    whileHover={{ scale: 1.05, y: -2 }}
-                                    whileTap={{ scale: 0.95 }}
-                                >
-                                    <span className="absolute inset-0 bg-gradient-to-r from-cyan-500 to-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                                    <span className="relative z-10 flex items-center gap-2">
-                                        Hire Me
-                                        <motion.span
-                                            animate={{ x: [0, 4, 0] }}
-                                            transition={{ duration: 1.5, repeat: Infinity }}
-                                        >
-                                            →
-                                        </motion.span>
-                                    </span>
-                                </motion.button>
-                            </div>
-
-                            {/* Mobile Menu Button */}
-                            <motion.button
-                                onClick={() => setIsOpen(!isOpen)}
-                                className="lg:hidden relative z-10 text-white p-2.5 hover:bg-emerald-500/10 rounded-xl transition-all duration-300 border border-transparent hover:border-emerald-500/30"
-                                whileTap={{ scale: 0.9 }}
-                                whileHover={{ scale: 1.05 }}
-                            >
-                                <AnimatePresence mode="wait">
-                                    {isOpen ? (
-                                        <motion.div
-                                            key="close"
-                                            initial={{ rotate: -90, opacity: 0 }}
-                                            animate={{ rotate: 0, opacity: 1 }}
-                                            exit={{ rotate: 90, opacity: 0 }}
-                                            transition={{ duration: 0.2 }}
-                                        >
-                                            <HiX size={28} />
-                                        </motion.div>
-                                    ) : (
-                                        <motion.div
-                                            key="menu"
-                                            initial={{ rotate: 90, opacity: 0 }}
-                                            animate={{ rotate: 0, opacity: 1 }}
-                                            exit={{ rotate: -90, opacity: 0 }}
-                                            transition={{ duration: 0.2 }}
-                                        >
-                                            <HiMenuAlt3 size={28} />
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-                            </motion.button>
-                        </div>
+                        ))}
                     </div>
                 </div>
 
-                {/* Mobile Menu */}
-                <AnimatePresence>
-                    {isOpen && (
-                        <motion.div
-                            initial={{ opacity: 0, y: -20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -20 }}
-                            transition={{ duration: 0.3 }}
-                            className="lg:hidden mt-4 mx-4"
+                <div className="flex items-center gap-6">
+                    {/* Right Side Actions */}
+                    <div className="hidden lg:flex items-center gap-8">
+                        {/* Separator */}
+                        <div className="h-6 w-[1px] bg-white/10" />
+
+                        {/* Resume Link */}
+                        <motion.button
+                            onClick={handleDownloadResume}
+                            className="flex items-center gap-3 text-gray-300 hover:text-emerald-400 text-[13px] font-semibold transition-colors"
+                            whileHover={{ x: 2 }}
                         >
-                            <div className="bg-gray-900/95 backdrop-blur-2xl border border-emerald-500/20 rounded-2xl shadow-2xl shadow-emerald-500/10 overflow-hidden">
-                                {/* Gradient overlay */}
-                                <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-transparent to-cyan-500/10 pointer-events-none" />
-
-                                <div className="relative px-4 py-6 space-y-2">
-                                    {navItems.map((item, index) => {
-                                        const isActive = activeSection === item.href.substring(1);
-                                        return (
-                                            <motion.a
-                                                key={item.name}
-                                                href={item.href}
-                                                onClick={(e) => scrollToSection(e, item.href)}
-                                                className={`block px-5 py-3.5 rounded-xl transition-all duration-300 font-medium ${isActive
-                                                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                                                        : 'text-gray-300 hover:text-emerald-400 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/20'
-                                                    }`}
-                                                initial={{ opacity: 0, x: -20 }}
-                                                animate={{ opacity: 1, x: 0 }}
-                                                transition={{ delay: index * 0.05 }}
-                                                whileTap={{ scale: 0.98 }}
-                                            >
-                                                <div className="flex items-center justify-between">
-                                                    <span>{item.name}</span>
-                                                    {isActive && (
-                                                        <motion.span
-                                                            initial={{ scale: 0 }}
-                                                            animate={{ scale: 1 }}
-                                                            className="w-2 h-2 bg-emerald-400 rounded-full"
-                                                        />
-                                                    )}
-                                                </div>
-                                            </motion.a>
-                                        );
-                                    })}
-
-                                    <div className="pt-4 space-y-3 border-t border-gray-800/50">
-                                        <motion.button
-                                            onClick={handleDownloadResume}
-                                            className="w-full flex items-center justify-center gap-2 px-5 py-3.5 border-2 border-emerald-500/50 text-emerald-400 font-semibold rounded-xl hover:bg-emerald-500/10 hover:border-emerald-400 transition-all duration-300"
-                                            initial={{ opacity: 0, x: -20 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            transition={{ delay: navItems.length * 0.05 }}
-                                            whileTap={{ scale: 0.98 }}
-                                        >
-                                            <FaDownload size={16} />
-                                            <span>Download Resume</span>
-                                        </motion.button>
-
-                                        <motion.button
-                                            onClick={(e) => {
-                                                scrollToSection(e, '#contact');
-                                            }}
-                                            className="w-full px-5 py-3.5 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white font-bold rounded-xl transition-all duration-300 shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/50"
-                                            initial={{ opacity: 0, x: -20 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            transition={{ delay: (navItems.length + 1) * 0.05 }}
-                                            whileTap={{ scale: 0.98 }}
-                                        >
-                                            Hire Me →
-                                        </motion.button>
-                                    </div>
-                                </div>
+                            <div className="p-2 rounded-xl bg-white/5 border border-white/5 group-hover:border-emerald-500/30 transition-colors">
+                                <FaRegFileAlt className="text-emerald-500" size={16} />
                             </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                            <span>Resume</span>
+                        </motion.button>
+
+                        {/* Hire Me Button - Emerald/Teal Gradient */}
+                        <motion.button
+                            whileHover={{ scale: 1.05, boxShadow: '0 0 25px rgba(16, 185, 129, 0.3)' }}
+                            whileTap={{ scale: 0.98 }}
+                            className="flex items-center gap-3 px-8 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-500 text-white rounded-full text-[13px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/20"
+                        >
+                            <span>Hire Me</span>
+                            <FaBriefcase size={14} className="opacity-90" />
+                        </motion.button>
+                    </div>
+
+                    {/* Mobile Toggle */}
+                    <button
+                        className="md:hidden text-white p-2.5 hover:bg-white/5 rounded-full transition-colors"
+                        onClick={() => setIsOpen(!isOpen)}
+                    >
+                        {isOpen ? <HiX size={26} /> : <HiMenuAlt3 size={26} />}
+                    </button>
+                </div>
             </motion.nav>
-        </>
+
+            {/* Mobile Menu Backdrop */}
+            <AnimatePresence>
+                {isOpen && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -20 }}
+                        className="absolute top-24 left-1/2 -translate-x-1/2 w-[90%] max-w-sm bg-gray-900/90 backdrop-blur-2xl border border-white/10 rounded-[2rem] p-6 shadow-2xl md:hidden pointer-events-auto"
+                    >
+                        <div className="flex flex-col gap-2">
+                            {navItems.map((item) => (
+                                <button
+                                    key={item.name}
+                                    onClick={(e) => scrollToSection(e, item.href)}
+                                    className={`
+                                        w-full text-left px-5 py-4 rounded-2xl text-base font-medium transition-all
+                                        ${activeSection === item.href.substring(1)
+                                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/20'
+                                            : 'text-gray-300 hover:bg-white/5'
+                                        }
+                                    `}
+                                >
+                                    {item.name}
+                                </button>
+                            ))}
+                            <div className="h-px bg-white/5 my-3" />
+                            <button
+                                onClick={handleDownloadResume}
+                                className="w-full flex items-center justify-between px-5 py-4 rounded-2xl bg-white/5 text-white font-medium hover:bg-white/10 transition-colors"
+                            >
+                                <span>Download Resume</span>
+                                <FaDownload size={16} />
+                            </button>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </header>
     );
 };
 

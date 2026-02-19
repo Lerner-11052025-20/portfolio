@@ -261,8 +261,8 @@ const Testimonials = () => {
                                 whileHover={{ scale: 1.2 }}
                                 whileTap={{ scale: 0.9 }}
                                 className={`h-2 rounded-full transition-all duration-300 ${index === currentIndex
-                                        ? 'w-8 bg-gradient-to-r from-emerald-500 to-cyan-500'
-                                        : 'w-2 bg-gray-600 hover:bg-gray-500'
+                                    ? 'w-8 bg-gradient-to-r from-emerald-500 to-cyan-500'
+                                    : 'w-2 bg-gray-600 hover:bg-gray-500'
                                     }`}
                             />
                         ))}
